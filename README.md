@@ -20,3 +20,7 @@ How to use:
 2. Add one or more regular expressions to the Activation List (e.g.,`/^https?:\/\/localhost:8080\//i` or `/^https:\/\/api\.example\.com\//i`) and click Save.
 3. Click the OffCORS toolbar icon so it turns green.
 Disclaimer: Intended for local web development, API testing, and debugging purposes.
+
+[Mozilla Addons page][1]
+Support for PC and Android. After removing the extension, it is recommended to restart your browser or refresh all tabs.
+[1]: [https://addons.mozilla.org/en-US/firefox/addon/offcors/]
