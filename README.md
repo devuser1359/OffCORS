@@ -21,6 +21,7 @@ How to use:
 3. Click the OffCORS toolbar icon so it turns green.
 Disclaimer: Intended for local web development, API testing, and debugging purposes.
 
-[Mozilla Addons page][1]
+[Mozilla Addons](https://addons.mozilla.org/en-US/firefox/addon/offcors/)
+
 Support for PC and Android. After removing the extension, it is recommended to restart your browser or refresh all tabs.
-[1]: [https://addons.mozilla.org/en-US/firefox/addon/offcors/]
+
