@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "OffCORS",
-  "version": "1.0",
+  "version": "1.1",
   "author": "devuser1359",
   "description": "Bypass CORS restrictions for whitelisted URLs",
   "icons": {
@@ -31,16 +31,10 @@
     "page": "options.html",
     "browser_style": true
   },
-  "content_scripts": [{
-    "js": ["content.js"],
-    "matches": ["<all_urls>"],
-    "run_at": "document_start",
-    "all_frames": true
-  }],
   "browser_specific_settings": {
     "gecko": {
       "id": "offcors@devuser1359",
-      "data_collection_permissions": {
+	  "data_collection_permissions": {
         "required": ["none"]
       }
     }
