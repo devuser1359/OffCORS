@@ -4,6 +4,40 @@ var enabledAtStartup = false;
 var activationList = [];
 var EXTENSION_ORIGIN = browser.runtime.getURL('').slice(0, -1);
 //-----------------------
+(async function() {
+	if (!browser.contentScripts || !browser.contentScripts.register) return;
+	var isMainWorldSupported = false;
+	try {
+		if (browser.runtime.getBrowserInfo){
+			var info = await browser.runtime.getBrowserInfo();
+			var majorVersion = parseInt(info.version, 10);
+			if (majorVersion >= 128) {
+				isMainWorldSupported = true;
+			}
+		}
+	} catch (e) {}
+	try {
+		if (isMainWorldSupported){
+			await browser.contentScripts.register({
+				matches: ["<all_urls>"],
+				js: [{ file: "page-helper.js" }],
+				runAt: "document_start",
+				world: "MAIN",
+				allFrames: true
+			});
+		}
+		await browser.contentScripts.register({
+			matches: ["<all_urls>"],
+			js: [{ file: "content.js" }],
+			runAt: "document_start",
+			allFrames: true
+		});
+	} catch (err) {
+		console.error("Błąd rejestracji contentScripts:", err);
+	}
+})();
+
+//-----------------------		
 function matchesActivationList(url){
     if (!url || activationList.length === 0) {return false;}
     for (var filter of activationList) {
@@ -170,3 +204,4 @@ loadPrefs(function() {
     else { browser.storage.local.set({ enabled: false }); }
     updateButton();
 });
+browser.storage.onChanged.addListener(function() { loadPrefs(); });
