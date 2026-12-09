@@ -1,15 +1,10 @@
 var pageWin = window.wrappedJSObject;
-var nativeFetch = pageWin ? pageWin.fetch : null;
-var nativeOpen = pageWin ? pageWin.XMLHttpRequest.prototype.open : null;
+var nativeFetch = null;
+var nativeOpen = null;
+var createStream = null;
 //------------------
-var s = document.createElement('script');
-s.src = browser.runtime.getURL('page-helper.js');
-(document.head || document.documentElement).appendChild(s);
-s.onload = function() { s.remove(); };
-//------------------
-(function() {
+function attachProxyHandlers(){
     'use strict';
-	if (!pageWin) {return;}
     var state = { enabled: false, activationList: [] };
     function parsePatterns(rawList) {
         if (!rawList) return [];
@@ -57,8 +52,7 @@ s.onload = function() { s.remove(); };
     function doFetch(url, method, headers, body, credentials, signal) {
 		var port;
 		try {port = browser.runtime.connect({ name: 'stream-fetch' });}
-		catch (e) {
-			restoreNative();
+		catch(e){
 			return nativeFetch.call(pageWin, url, { method: method, headers: headers, body: body, credentials: credentials, signal: signal });
 		}
 		var resolveFn, rejectFn;
@@ -112,14 +106,14 @@ s.onload = function() { s.remove(); };
 				statusText: msg.statusText,
 				headers: msg.headers
 			}, pageWin);
-			if (typeof pageWin.__extCreateStream === 'function') {
+			if (typeof pageWin.__extBridge.createStream === 'function') {
 				var onCancel = exportFunction(function() {
 					if (port) {
 						try { port.postMessage({ type: 'abort' }); } catch (e) {}
 						closePort();
 					}
 				}, pageWin);
-				streamHelper = pageWin.__extCreateStream(onCancel);
+				streamHelper = pageWin.__extBridge.createStream(onCancel);
 				var resp = new pageWin.Response(streamHelper.stream, responseInit);
 				if (msg.url) {
 					try {
@@ -205,11 +199,11 @@ s.onload = function() { s.remove(); };
 		});
 		return promise;
 	}
-    pageWin.__extFetch = exportFunction(function fetch(input, init) {
+    pageWin.__extBridge.extFetch = exportFunction(function fetch(input, init) {
         var isRequest = (input && typeof input === 'object' && typeof input.url === 'string');
         var url = (typeof input === 'string') ? input : (isRequest ? input.url : String(input));
         var fullUrl = shouldBypass(url);
-		if (!fullUrl) { return nativeFetch.call(this, input, init); }
+		if (!fullUrl) { return nativeFetch.call(pageWin, input, init); }
         var method = ((init && init.method) || (isRequest && input.method) || 'GET').toUpperCase();
         var signal = (init && init.signal) || (isRequest && input.signal) || null;
         var credentials = (init && init.credentials) || (isRequest && input.credentials) || 'same-origin';
@@ -236,7 +230,7 @@ s.onload = function() { s.remove(); };
         return doFetch(fullUrl, method, headers, null, credentials, signal);
     }, pageWin);
     // 2. XHR
-    pageWin.__extXhrOpen = exportFunction(function open(method, url, asyn, user, password) {
+    pageWin.__extBridge.extXhrOpen = exportFunction(function open(method, url, asyn, user, password) {
 		var fullUrl = shouldBypass(url);
         if (!fullUrl) {
             if (arguments.length <= 2) return nativeOpen.call(this, method, url);
@@ -410,4 +404,25 @@ s.onload = function() { s.remove(); };
             });
         }, pageWin);
     }, pageWin);
-})(window.wrappedJSObject);
+};
+//------------------
+function init(){
+	nativeFetch = pageWin.__extBridge.origFetch;
+	nativeOpen = pageWin.__extBridge.origOpen;
+	createStream = pageWin.__extBridge.createStream;
+	try { 
+		delete pageWin.__extBridge.origFetch;
+		delete pageWin.__extBridge.origOpen;
+		delete pageWin.__extBridge.createStream;
+	} catch(e){}
+	attachProxyHandlers();
+};
+if(pageWin){
+	if (!pageWin.__extBridge) {
+		var s = document.createElement('script');
+		s['async'] = false;
+		s.src = browser.runtime.getURL('page-helper.js');
+		(document.head || document.documentElement).appendChild(s);
+		s.onload = function(){init();s.remove();};
+	} else {init();}
+}
