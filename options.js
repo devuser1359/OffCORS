@@ -5,11 +5,7 @@ function saveOptions(e) {
         enabledAtStartup: document.getElementById('enabledAtStartup').checked || false,
         activationList: document.getElementById('activationList').value || ''
     };
-    browser.storage.local.set(prefs).then(function() {
-        return browser.runtime.getBackgroundPage();
-    }).then(function(bg) {
-        if (bg && typeof bg.loadPrefs === 'function'){bg.loadPrefs(restoreOptions);}
-        else {restoreOptions();}
+    browser.storage.local.set(prefs).then(function(){
         if (btn) {
             btn.textContent = 'Saved!';
             btn.style.backgroundColor = '#81c784';
